@@ -142,6 +142,44 @@ function showQuiz() {
   quizWin.showInactive();
 }
 
+// ---- Правильний розмір вікон на будь-якому екрані ----
+// Коли вікно без рамки перетягують між екранами з різним масштабом, Windows підганяє його
+// у фізичних пікселях, і вікно стає більшим або меншим, ніж треба (відома вада Electron).
+// Тому кожне вікно пам'ятає свій потрібний розмір, а після переміщення чи зміни розміру
+// (коли рух закінчився) програма повертає саме його. Положення лишається там, де його поставили.
+const wantedSize = new Map(); // вікно -> { width, height }
+const SIZE_CHECK_DELAY_MS = 250;
+
+function setWantedSize(win, width, height) {
+  wantedSize.set(win, { width, height });
+}
+
+function restoreSize(win) {
+  if (!win || win.isDestroyed()) return;
+  const want = wantedSize.get(win);
+  if (!want) return;
+  const b = win.getBounds();
+  if (b.width === want.width && b.height === want.height) return;
+  win.setBounds({ x: b.x, y: b.y, width: want.width, height: want.height });
+}
+
+function keepSize(win, width, height) {
+  setWantedSize(win, width, height);
+  let t = null;
+  const check = () => {
+    clearTimeout(t);
+    t = setTimeout(() => restoreSize(win), SIZE_CHECK_DELAY_MS); // після того, як рух закінчився
+  };
+  win.on('resize', check);
+  win.on('moved', check);
+  win.on('show', check);
+}
+
+// змінились екрани (підключили/відключили монітор, змінили масштаб) — перевіряємо всі вікна
+function restoreAllSizes() {
+  for (const win of wantedSize.keys()) restoreSize(win);
+}
+
 function createWindows() {
   const { workArea } = screen.getPrimaryDisplay();
 
@@ -191,6 +229,12 @@ function createWindows() {
   moon.setAlwaysOnTop(true, 'screen-saver');
   moon.loadFile('moon.html');
 
+  // Розмір вікон тримаємо самі (див. keepSize): перетягування між екранами з різним масштабом
+  // (ноутбук 150%, монітор 100%) інакше розтягує або стискає вікно в 1,5 раза.
+  keepSize(widget, 260, 170);
+  keepSize(quizWin, QUIZ_WIDTH, QUIZ_INITIAL_HEIGHT);
+  keepSize(moon, 64, 64);
+
   // Масштаб сторінки у віджеті й місяці завжди 100%: щоб випадковий зум (Ctrl + «+»/«-»)
   // не збільшував вміст, а після перезапуску не лишався збереженим.
   for (const win of [widget, moon, quizWin]) {
@@ -216,14 +260,16 @@ ipcMain.on('answered', (_e, kind) => {
 
 // Віджет підганяється під висоту вмісту (не нижче базової і не вище за стелю).
 // Нижній край лишається на місці, тож вікно росте вгору і не налізає на місяць.
+const WIDGET_WIDTH = 260;
 const WIDGET_MIN_HEIGHT = 170;
 const WIDGET_MAX_HEIGHT = 420;
 ipcMain.on('fit', (_e, height) => {
   if (!widget || widget.isDestroyed() || !Number.isFinite(height)) return;
   const target = Math.min(Math.max(Math.ceil(height), WIDGET_MIN_HEIGHT), WIDGET_MAX_HEIGHT);
+  setWantedSize(widget, WIDGET_WIDTH, target);
   const b = widget.getBounds();
-  if (target === b.height) return;
-  widget.setBounds({ x: b.x, y: b.y + b.height - target, width: b.width, height: target });
+  if (target === b.height && b.width === WIDGET_WIDTH) return;
+  widget.setBounds({ x: b.x, y: b.y + b.height - target, width: WIDGET_WIDTH, height: target });
 });
 
 // Вікно тесту так само підганяється під вміст, нижній край лишається на місці
@@ -234,9 +280,10 @@ const QUIZ_MAX_HEIGHT = 420;
 ipcMain.on('quiz-fit', (_e, height) => {
   if (!quizWin || quizWin.isDestroyed() || !Number.isFinite(height)) return;
   const target = Math.min(Math.max(Math.ceil(height), QUIZ_MIN_HEIGHT), QUIZ_MAX_HEIGHT);
+  setWantedSize(quizWin, QUIZ_WIDTH, target);
   const b = quizWin.getBounds();
-  if (target === b.height) return;
-  quizWin.setBounds({ x: b.x, y: b.y + b.height - target, width: b.width, height: target });
+  if (target === b.height && b.width === QUIZ_WIDTH) return;
+  quizWin.setBounds({ x: b.x, y: b.y + b.height - target, width: QUIZ_WIDTH, height: target });
 });
 
 // Відповідь на тест. Правильна — нічого не змінює; помилка — слово йде в чергу повторів (Again).
@@ -303,6 +350,9 @@ if (!app.requestSingleInstanceLock()) {
 
     loadProgress();
     createWindows();
+    screen.on('display-metrics-changed', restoreAllSizes);
+    screen.on('display-added', restoreAllSizes);
+    screen.on('display-removed', restoreAllSizes);
     widget.webContents.once('did-finish-load', showWord);
     scheduleQuiz();
   });
