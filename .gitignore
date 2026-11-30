@@ -27,3 +27,6 @@ docs/screenshot.jpg
 .DS_Store
 Thumbs.db
 npm-debug.log*
+
+# Claude Code instructions (personal, not published)
+CLAUDE.md

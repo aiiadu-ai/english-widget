@@ -6,7 +6,7 @@
 Words come back on a **spaced-repetition** schedule (a check after 7 days), and phrasal verbs unlock only after you know their base verb.
 A moon button gives you "do not disturb" in one click. Runs on **Windows** and **Mac**, fully **offline**: no account, no internet connection needed.
 
-[![Download the latest release](https://img.shields.io/badge/Download-latest%20release-2ea44f?style=for-the-badge)](https://github.com/aiiadu-ai/dad-english/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/Download-latest%20release-2ea44f?style=for-the-badge)](https://github.com/aiiadu-ai/english-widget/releases/latest)
 
 ---
 
@@ -16,7 +16,7 @@ A moon button gives you "do not disturb" in one click. Runs on **Windows** and *
 
 ### Крок 1. Відкрий сторінку з програмою
 
-Найпростіше: відкрий **[сторінку Releases](https://github.com/aiiadu-ai/dad-english/releases)**
+Найпростіше: відкрий **[сторінку Releases](https://github.com/aiiadu-ai/english-widget/releases)**
 (або натисни зелену кнопку **Download** вище: вона відкриває звичайну версію).
 
 Якщо шукаєш вручну: на головній сторінці репозиторію подивись на **праву колонку** (під блоком **About**) і
@@ -107,7 +107,7 @@ the computer; test settings live in a separate file that doesn't end up in the b
 **GitHub Actions builds for Mac and Windows.** A Mac app can't be built on Windows, so GitHub does it all:
 one workflow ([`build.yml`](.github/workflows/build.yml)) builds a universal `.dmg` (Intel + Apple Silicon)
 on `macos-latest` and a `.zip` for Windows on `windows-latest` for every version, runs the tests before building,
-and on a `v*` tag publishes both files on the [Releases](https://github.com/aiiadu-ai/dad-english/releases) page.
+and on a `v*` tag publishes both files on the [Releases](https://github.com/aiiadu-ai/english-widget/releases) page.
 
 **Made with Claude Code.** The author is not a programmer and is learning vibe coding: the project was built
 in pair with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant.
