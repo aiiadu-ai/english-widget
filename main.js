@@ -331,6 +331,7 @@ ipcMain.on('moon-click', () => {
     dnd = true;
     moon.webContents.send('dnd', true);
     hideWidget();
+    quizWin.hide(); // і вже відкритий тест: без відповіді нічого не записуємо
     schedule(config.dndMs);
   }
 });
